@@ -222,72 +222,35 @@ shell:startup
 ```
 
 4. Drag the newly created shortcut `Startup` directory.
-5. Configure the `gpg-agent.conf` by adding the following to `"${HOMEPATH\scoop\persist\GnuPG\home\gpg-agent.conf"`.
-
-```powershell
-enable-ssh-support
-pinentry-program "${HOMEDRIVE}${HOMEPATH}\scoop\apps\win-gpg-agent\current\pinentry.exe"
-```
-
-6. In WSL2 instance, install `socat` and soft link `sorelay.exe` to WSL:
+5. In WSL2 instance, install `socat` and soft link `sorelay.exe` to WSL:
 
 ```bash
 $ sudo apt install socat
-$ mkdir ~/.wsl
-$ ln -s /mnt/c/Users/$WindowsUser/scoop/apps/win-gpg-agent/current/sorelay.exe /home/$user/.wsl/sorelay.exe
+$ mkdir -p ~/winhome/.wsl
+$ ln -s /mnt/c/Users/$WindowsUser/scoop/apps/win-gpg-agent/current/sorelay.exe /home/$user/winhome/.wsl/sorelay.exe
 ```
-
-7. Add the following script to your home:
+6. Setup [https://raw.githubusercontent.com/rupor-github/win-gpg-agent/main/docs/win-gpg-agent-relay](win-gpg-agent-relay) script:
 
 ```bash
-$ cat .wsl_gpg_agent.sh
-# detect what we have
-if [  $(uname -a | grep -c "Microsoft") -eq 1 ]; then
-  export ISWSL=1 # WSL 1
-elif [ $(uname -a | grep -c "microsoft") -eq 1 ]; then
-  export ISWSL=2 # WSL 2
-else
-  export ISWSL=0
-fi
+curl https://raw.githubusercontent.com/rupor-github/win-gpg-agent/main/docs/win-gpg-agent-relay -o $HOME/.local/bin/win-gpg-agent-relay
+chmod +x $HOME/.local/bin/win-gpg-agent-relay
+```
 
-if [ ${ISWSL} -eq 1 ]; then
-  # WSL 1 could use AF_UNIX sockets from Windows side directly
-  if [ -n ${WSL_AGENT_HOME} ]; then
-    export GNUPGHOME=${WSL_AGENT_HOME}
-    export SSH_AUTH_SOCK=${WSL_AGENT_HOME}/S.gpg-agent.ssh
-  fi
-elif [ ${ISWSL} -eq 2 ]; then
-  # WSL 2 require socat to create socket on Linux side and sorelay on the Windows side to interop
-  if [ ! -d ${HOME}/.gnupg ]; then
-    mkdir ${HOME}/.gnupg
-    chmod 0700 ${HOME}/.gnupg
-  fi
-  if [ -n ${WIN_GNUPG_HOME} ]; then
-    # setup gpg-agent socket
-    _sock_name=${HOME}/.gnupg/S.gpg-agent
-    ss -a | grep -q ${_sock_name}
-    if [ $? -ne 0  ]; then
-      rm -f ${_sock_name}
-      ( setsid socat UNIX-LISTEN:${_sock_name},fork EXEC:"${HOME}/.wsl/sorelay.exe -a ${WIN_GNUPG_HOME//\:/\\:}/S.gpg-agent",nofork & ) >/dev/null 2>&1
+7. Add the following `.wsl_gpg_agent.sh` script to your $HOME:
+
+```bash
+#!/bin/bash
+# detect what we have
+if uname -a | grep -q Microsoft; then
+    # WSL 1 could use AF_UNIX sockets from Windows side directly
+    if [ "${WSL_AGENT_HOME}" ]; then
+        export GNUPGHOME=${WSL_AGENT_HOME}
+        export SSH_AUTH_SOCK=${WSL_AGENT_HOME}/S.gpg-agent.ssh
     fi
-    # setup gpg-agent.extra socket
-    _sock_name=${HOME}/.gnupg/S.gpg-agent.extra
-    ss -a | grep -q ${_sock_name}
-    if [ $? -ne 0  ]; then
-      rm -f ${_sock_name}
-      ( setsid socat UNIX-LISTEN:${_sock_name},fork EXEC:"${HOME}/.wsl/sorelay.exe -a ${WIN_GNUPG_HOME//\:/\\:}/S.gpg-agent.extra",nofork & ) >/dev/null 2>&1
-    fi
-    unset _sock_name
-  fi
-  if [ -n ${WIN_AGENT_HOME} ]; then
-    # and ssh-agent socket
+elif uname -a | grep -q microsoft; then
+    # WSL 2 needs help from socat/sorelay
+    ${HOME}/.local/bin/win-gpg-agent-relay start
     export SSH_AUTH_SOCK=${HOME}/.gnupg/S.gpg-agent.ssh
-    ss -a | grep -q ${SSH_AUTH_SOCK}
-    if [ $? -ne 0  ]; then
-      rm -f ${SSH_AUTH_SOCK}
-      ( setsid socat UNIX-LISTEN:${SSH_AUTH_SOCK},fork EXEC:"${HOME}/.wsl/sorelay.exe ${WIN_AGENT_HOME//\:/\\:}/S.gpg-agent.ssh",nofork & ) >/dev/null 2>&1
-    fi
-  fi
 fi
 ```
 
