@@ -6,6 +6,8 @@ Open a new `Windows PowerShell` terminal in Administrator Mode.
 
 # (Optional) Upgrading to latest Windows Build
 
+If you are running a Windows Build older than 19041, update to the latest Service Pack version.
+
 ```ps
 # update-windows-10-to-latest-build.ps1
 
