@@ -123,11 +123,13 @@ choco install gh
 choco install vscode
 ```
 
+Once `gsudo` is installed. We can dropped out of privileged shell and only escalated once needed.
+
 # (Optional) Use DroidSans Mono Nerd Fonts in Windows Terminal
 
 To install the Nerd Fonts we fetched through Chocolatey, run the following in an unprivileged Powershell:
 
-```ps1
+```ps
 # set-font-windows-terminal.ps1
 
 $fontFace = "DroidSansMono Nerd Font"
@@ -150,4 +152,52 @@ ForEach ($profile in $settings.profiles.list) {
 $settings | ConvertTo-Json -depth 100 | Out-File $settingsJsonPath
 
 Write-Host "SUCCESS: Setting all Windows Terminal profile font to $fontFace ($fontSize)" -ForegroundColor Green
+```ps
+# install-vscode-extensions.ps1
+
+# Hashicorp
+code --install-extension 4ops.packer
+code --install-extension hashicorp.terraform
+code --install-extension infracost.infracost
+
+# Scripting
+code --install-extension github.copilot
+code --install-extension ms-vscode.powershell
+
+# Kubernetes
+code --install-extension Tim-Koehler.helm-intellisense
+code --install-extension ms-kubernetes-tools.vscode-kubernetes-tools
 ```
+
+# Configure GPG for Windows and WSL2
+
+`gnupg` is a must if you are looking into signing code commits and storing password through [pass](https://www.passwordstore.org/) in WSL2. It also allows us to use Yubikey as the ssh-agent to securely login via hardware security token. I used [win-gpg-agent](https://github.com/rupor-github/win-gpg-agent) to provide GPG relay to WSL2 from Windows.
+
+> [NOTE!] While `gnupg` installed via `Chocolatey` should work out of the box, I found that its Qt-based `pinentry` can be buggy and might not pass the PIN through. `win-gpg-agent` `pinentry` program works better from my experience.
+
+```ps
+# install-win-gpg-agent.ps1
+
+Push-Location -Path $env:USERPROFILE  # Or, wherever you want the win-gpg-agent directory located 
+$uriLatestWinGpgAgentZip = Invoke-RestMethod -Uri "https://api.github.com/repos/rupor-github/win-gpg-agent/releases/latest"  | Select-Object -Property assets -ExpandProperty assets |  Where-Object -FilterScript {$_.name -eq "win-gpg-agent.zip" } | Select-Object -Property browser_download_url -ExpandProperty browser_download_url 
+Invoke-WebRequest  -OutFile "win-gpg-agent.zip" -Uri $uriLatestWinGpgAgentZip
+Expand-Archive .\win-gpg-agent.zip
+Remove-Item .\win-gpg-agent.zip
+Pop-Location
+```
+
+`win-gpg-agent` will then needed to be configured as followed:
+
+```ps
+# configure-win-gpg-agent.ps1
+
+$agentPath="$env:USERPROFILE\win-gpg-agent\agent-gui.exe"
+
+# Configure startup
+Set-ItemProperty -Path -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "GPG Agent" -Value $agentPath
+
+# Stop the native ssh-agent service, gpg-agent will take over
+Stop-Service ssh-agent
+Set-Service -StartupType Disabled ssh-agent
+```
+
