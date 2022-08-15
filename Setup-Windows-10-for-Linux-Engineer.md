@@ -194,10 +194,10 @@ Pop-Location
 $agentPath="$env:USERPROFILE\win-gpg-agent\agent-gui.exe"
 
 # Configure startup
-Set-ItemProperty -Path -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "GPG Agent" -Value $agentPath
+gsudo Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "GPG Agent" -Value $agentPath
 
 # Stop the native ssh-agent service, gpg-agent will take over
-Stop-Service ssh-agent
-Set-Service -StartupType Disabled ssh-agent
+gsudo Stop-Service ssh-agent
+gsudo Set-Service -StartupType Disabled ssh-agent
 ```
 
