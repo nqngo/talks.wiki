@@ -34,6 +34,16 @@ Write-Host "Windows 10 Service Upgrade Finished! Restarting..." -ForegroundColor
 Restart-Computer -Confirm
 ```
 
+# (Optional) Trigger Windows Store Updates
+
+Run the following script to trigger `Update All` on `Windows Store`. Unfortunately at this stage, the method is async and do not reported successfully status update.
+
+```ps1
+# update-windows-store-apps.ps1
+Get-CimInstance -Namespace "Root\cimv2\mdm\dmmap" -ClassName "MDM_EnterpriseModernAppManagement_AppManagement01" | 
+    Invoke-CimMethod -MethodName UpdateScanMethod
+```
+
 # Setup WSL2
 
 > The Windows Subsystem for Linux lets developers run a GNU/Linux environment -- including most command-line tools, utilities, and applications -- directly on Windows, unmodified, without the overhead of a traditional virtual machine or dualboot setup.
@@ -55,7 +65,7 @@ Alternatively, you can automate this process by:
 
 # Exit if wsl is already installed
 try {
-    wsl2 -l | Out-Null
+    wsl -l | Out-Null
 }
 Catch [System.Management.Automation.CommandNotFoundException] {
     Write-Host 'ERROR: WSL already installed.' -ForegroundColor Red
@@ -69,3 +79,75 @@ if ((Get-WmiObject -class Win32_OperatingSystem).BuildNumber -gt 19041) {
 }
 ```
 
+# Install packages via PowerShell
+
+At the time of writing, I would recommend using [Chocolatey](https://chocolatey.org/) over Windows built-in [Winget](https://docs.microsoft.com/en-us/windows/package-manager/winget/) as Chocolatey has significant more packages support than Winget.
+
+To start, install Chocolatey:
+
+```ps
+# install-chocolatey.ps1
+Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+```
+
+Install packages:
+```ps
+# install-dev-packages.sh
+choco feature enable -n=allowGlobalConfirmation
+
+# Utilities 
+choco install dotnet-runtime
+choco install 7zip
+choco install powertoys
+choco install greenshot
+choco install microsoft-windows-terminal # Update WindowsStore if error
+
+# Fonts
+choco install nerd-fonts-droidsansmono --pre
+
+# Hashicorp
+choco install terraform
+choco install packer
+
+# (Optional) Otherwise, use minikube inside WSL2
+choco install minikube
+choco install kubernetes-helm
+
+# CLI tools
+choco install git
+choco install gnupg
+choco install gsudo
+choco install gh
+
+# IDE
+choco install vscode
+```
+
+# (Optional) Use DroidSans Mono Nerd Fonts in Windows Terminal
+
+To install the Nerd Fonts we fetched through Chocolatey, run the following in an unprivileged Powershell:
+
+```ps1
+# set-font-windows-terminal.ps1
+
+$fontFace = "DroidSansMono Nerd Font"
+$fontSize = 11
+$settingsJsonPath = "$($env:LOCALAPPDATA)\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+
+$fontProperties = @{
+    face=$fontFace;
+    size=$fontSize
+}
+
+$settings = Get-Content $settingsJsonPath -Raw | ConvertFrom-Json
+ForEach ($profile in $settings.profiles.list) {
+    $font = [PSCustomObject]$fontProperties
+    $profile | Add-Member -NotePropertyName font -NotePropertyValue $font -Force
+
+    $profile.font = $font
+}
+
+$settings | ConvertTo-Json -depth 100 | Out-File $settingsJsonPath
+
+Write-Host "SUCCESS: Setting all Windows Terminal profile font to $fontFace ($fontSize)" -ForegroundColor Green
+```
