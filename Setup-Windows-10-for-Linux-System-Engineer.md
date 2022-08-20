@@ -116,6 +116,7 @@ choco install kubernetes-helm
 # CLI tools
 choco install git
 choco install gnupg
+choco install win-gpg-agent
 choco install gsudo
 choco install gh
 
@@ -175,23 +176,12 @@ code --install-extension ms-kubernetes-tools.vscode-kubernetes-tools
 
 > [NOTE!] While `gnupg` installed via `Chocolatey` should work out of the box, I found that its Qt-based `pinentry` can be buggy and might not pass the PIN through. `win-gpg-agent` `pinentry` program works better from my experience.
 
-```ps
-# install-win-gpg-agent.ps1
-
-Push-Location -Path $env:USERPROFILE  # Or, wherever you want the win-gpg-agent directory located 
-$uriLatestWinGpgAgentZip = Invoke-RestMethod -Uri "https://api.github.com/repos/rupor-github/win-gpg-agent/releases/latest"  | Select-Object -Property assets -ExpandProperty assets |  Where-Object -FilterScript {$_.name -eq "win-gpg-agent.zip" } | Select-Object -Property browser_download_url -ExpandProperty browser_download_url 
-Invoke-WebRequest  -OutFile "win-gpg-agent.zip" -Uri $uriLatestWinGpgAgentZip
-Expand-Archive .\win-gpg-agent.zip
-Remove-Item .\win-gpg-agent.zip
-Pop-Location
-```
-
-`win-gpg-agent` will then needed to be configured as followed:
+`win-gpg-agent` is installed from our previous Chocolatey install script. It will then needed to be configured as followed:
 
 ```ps
 # configure-win-gpg-agent.ps1
 
-$agentPath="$env:USERPROFILE\win-gpg-agent\agent-gui.exe"
+$agentPath="$env:ChocolateyInstall\lib\win-gpg-agent\tools\agent-gui.exe"
 
 # Configure startup
 gsudo Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "GPG Agent" -Value $agentPath
