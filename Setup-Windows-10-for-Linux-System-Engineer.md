@@ -179,15 +179,15 @@ code --install-extension ms-kubernetes-tools.vscode-kubernetes-tools
 `win-gpg-agent` is installed from our previous Chocolatey install script. It will then needed to be configured as followed:
 
 ```ps
-# configure-win-gpg-agent.ps1
+# gsudo configure-win-gpg-agent.ps1
 
 $agentPath="$env:ChocolateyInstall\lib\win-gpg-agent\tools\agent-gui.exe"
 
 # Configure startup
-gsudo Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "GPG Agent" -Value $agentPath
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "GPG Agent" -Value $agentPath
 
 # Stop the native ssh-agent service, gpg-agent will take over
-gsudo Stop-Service ssh-agent
-gsudo Set-Service -StartupType Disabled ssh-agent
+Stop-Service ssh-agent
+Set-Service -StartupType Disabled ssh-agent
 ```
 
