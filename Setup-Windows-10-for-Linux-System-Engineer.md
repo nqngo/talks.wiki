@@ -73,7 +73,7 @@ Catch [System.Management.Automation.CommandNotFoundException] {
 }
 # Install WSL2 if we are on build 19041+
 if ((Get-WmiObject -class Win32_OperatingSystem).BuildNumber -gt 19041) {
-    ws --install
+    wsl --install
 } else {
     Write-Output "WARNING: Unsupported Windows 10 version. Updating to the latest Windows Service Pack"
 }
