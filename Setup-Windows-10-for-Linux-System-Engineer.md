@@ -153,6 +153,12 @@ ForEach ($profile in $settings.profiles.list) {
 $settings | ConvertTo-Json -depth 100 | Out-File $settingsJsonPath
 
 Write-Host "SUCCESS: Setting all Windows Terminal profile font to $fontFace ($fontSize)" -ForegroundColor Green
+```
+
+# Install VSCode Extension
+
+Install VSCode extension via Powershell:
+
 ```ps
 # install-vscode-extensions.ps1
 
