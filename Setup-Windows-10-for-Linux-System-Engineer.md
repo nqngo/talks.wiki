@@ -191,3 +191,41 @@ Stop-Service ssh-agent
 Set-Service -StartupType Disabled ssh-agent
 ```
 
+In WSL2 instance, install `socat` and soft link `sorelay.exe` to WSL:
+
+```bash
+$ sudo apt install socat
+$ mkdir -p ~/winhome/.wsl
+$ ln -s /mnt/c/ProgramData/chocolatey/lib/win-gpg-agent/tools/sorelay.exe /home/$user/winhome/.wsl/sorelay.exe
+```
+
+Setup [https://raw.githubusercontent.com/rupor-github/win-gpg-agent/main/docs/win-gpg-agent-relay](https://github.com/behindtheclouds/presentations/wiki/win-gpg-agent-relay) script:
+
+```bash
+curl https://raw.githubusercontent.com/rupor-github/win-gpg-agent/main/docs/win-gpg-agent-relay -o $HOME/.local/bin/win-gpg-agent-relay
+chmod +x $HOME/.local/bin/win-gpg-agent-relay
+```
+
+Add the following `.wsl_gpg_agent.sh` script to your $HOME:
+
+```bash
+#!/bin/bash
+# detect what we have
+if uname -a | grep -q Microsoft; then
+    # WSL 1 could use AF_UNIX sockets from Windows side directly
+    if [ "${WSL_AGENT_HOME}" ]; then
+        export GNUPGHOME=${WSL_AGENT_HOME}
+        export SSH_AUTH_SOCK=${WSL_AGENT_HOME}/S.gpg-agent.ssh
+    fi
+elif uname -a | grep -q microsoft; then
+    # WSL 2 needs help from socat/sorelay
+    ${HOME}/.local/bin/win-gpg-agent-relay start
+    export SSH_AUTH_SOCK=${HOME}/.gnupg/S.gpg-agent.ssh
+fi
+```
+
+Source the script from .bashrc or your startup profile:
+
+```bash
+source "$HOME/.wsl_gpg_agent.sh"
+```
