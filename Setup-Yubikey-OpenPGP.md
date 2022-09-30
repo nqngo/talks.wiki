@@ -282,7 +282,7 @@ $ gpgconf --list-dirs agent-socket
 
 Set up the following in your `~/.ssh/config`
 ```bash
-# Example remote access
+# Example 1-hop remote access
 Host remote
   Hostname remote.example.com
   User nqngo
@@ -290,11 +290,13 @@ Host remote
   #ExitOnForwardFailure yes
   RemoteForward /run/user/8516/gnupg/S.gpg-agent /Users/nqngo/.gnupg/S.gpg-agent.extra
 
-Host honeypot
-  Hostname honeypot.example.com
+# Example 2-hops remote access
+Host really-remote
+  Hostname really-remote.example.com
   User nqngo
   ForwardAgent yes
-  RemoteForward /run/user/8516/gnupg/S.gpg-agent /Users/nqngo/.gnupg/S.gpg-agent.extra
+  ProxyJump remote
+  RemoteForward /run/user/1000/gnupg/S.gpg-agent /Users/nqngo/.gnupg/S.gpg-agent.extra
 ```
 Note that in the following sequence `gpgconf --list-dir` may show different directories to the below, depending on your OS version. The `RemoteForward` needs to use exactly the pathname reported by the respective `--list-dir` commands.
 
